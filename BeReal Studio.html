@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BeReal Studio — Kalibrasi Presisi 3 Mode Export</title>
+  <meta name="description" content="BeReal Studio — Buat foto BeReal presisi dalam 3 mode: IG Story (9:16 Melengkung), Save Galeri (9:16 Siku), dan Polosan (3:4 Mentahan) dengan resolusi asli terjaga." />
+  <!-- PWA-Friendly Meta Tags -->
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BeReal Studio" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!-- Inline SVG Favicon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Arial, sans-serif' font-weight='900' font-size='34'%3EB.%3C/text%3E%3C/svg%3E"
+  />
+  <!-- Google Fonts: Poppins (UI) & Inter (Authentic BeReal Typography) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'system-ui', 'sans-serif'],
+            bereal: ['Inter', 'Poppins', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sleek Range Slider */
+    input[type='range'].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type='range'].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #0f172a;
+      cursor: pointer;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Tactile Drum / Wheel Picker */
+    .wheel-column {
+      position: relative;
+      height: 108px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 32%, black 68%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 32%, black 68%, transparent 100%);
+    }
+
+    .wheel-column::-webkit-scrollbar {
+      display: none;
+    }
+
+    .wheel-item {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      scroll-snap-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #94a3b8;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s ease, transform 0.15s ease, font-weight 0.15s ease;
+    }
+
+    .wheel-item.active {
+      color: #0f172a;
+      font-weight: 700;
+      transform: scale(1.06);
+    }
+
+    .wheel-spacer {
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    /* Canvas Interactions */
+    .preview-canvas {
+      touch-action: none;
+      cursor: grab;
+    }
+    .preview-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Dropzone highlight */
+    .drop-active {
+      border-color: #0f172a !important;
+      background-color: #f1f5f9 !important;
+    }
+
+    /* Modal pop animation */
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .modal-card {
+      animation: modalPop 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFC] text-slate-900">
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-base font-extrabold tracking-tight text-white shadow-sm">
+          B.
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-slate-900 sm:text-lg">
+            BeReal Studio
+          </h1>
+          <p class="text-[11px] font-medium text-slate-500">
+            3 Mode Export Presisi • Full Resolution • Siap Deploy
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="calibToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 active:scale-[0.98]"
+          title="Lihat spesifikasi kalibrasi terkunci"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+          <span>Kalibrasi Presisi Terkunci</span>
+          <svg id="calibChevron" class="h-3.5 w-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Calibration Specs Summary Panel -->
+    <div id="calibPanel" class="hidden border-t border-slate-200 bg-slate-50/95">
+      <div class="mx-auto max-w-6xl px-4 py-3.5 sm:px-6">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">Spesifikasi Kalibrasi Asli BeReal (Skala Referensi 1080px)</span>
+          <span class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">Immutable Lock</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+          <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+            <div class="font-semibold text-slate-500">Bar Hitam 9:16</div>
+            <div class="mt-0.5 font-bold text-slate-900">Atas 8,33% • Bawah 16,67%</div>
+            <div class="text-[10px] text-slate-500">Rasio 1:2 (160px / 320px)</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+            <div class="font-semibold text-slate-500">Card Utama 3:4</div>
+            <div class="mt-0.5 font-bold text-slate-900">100% × 75% (Nempel Kiri-Kanan)</div>
+            <div class="text-[10px] text-slate-500">IG Story r=4,81% • Galeri r=0</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+            <div class="font-semibold text-slate-500">Inset Kamera Depan</div>
+            <div class="mt-0.5 font-bold text-slate-900">30,56% × 3:4 (r=3,70%)</div>
+            <div class="text-[10px] text-slate-500">Jarak Kiri 3,43% • Atas 3,80%</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-2.5">
+            <div class="font-semibold text-slate-500">Watermark &amp; Footer</div>
+            <div class="mt-0.5 font-bold text-slate-900">BeReal. 72% White</div>
+            <div class="text-[10px] text-slate-500">Tgl y=86,2% • Nama y=92,8%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 2-COLUMN WORKSPACE -->
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      <!-- LEFT COLUMN: Sticky Interactive Canvas Preview -->
+      <section class="lg:sticky lg:top-24 lg:col-span-5">
+        <div class="mx-auto w-full max-w-[440px] rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <!-- 3-Mode Segmented Tab Selector -->
+          <div class="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1">
+            <button
+              id="tabIgStory"
+              type="button"
+              data-mode="ig_story"
+              class="mode-tab flex flex-col items-center justify-center rounded-xl bg-white px-2 py-2 text-center shadow-sm transition-all"
+            >
+              <span class="text-[11px] font-bold text-slate-900 sm:text-xs">IG Story</span>
+              <span class="mt-0.5 rounded-full bg-slate-900 px-1.5 py-0.2 text-[9px] font-semibold text-white">9:16 Melengkung</span>
+            </button>
+            <button
+              id="tabGallerySave"
+              type="button"
+              data-mode="gallery_save"
+              class="mode-tab flex flex-col items-center justify-center rounded-xl px-2 py-2 text-center transition-all hover:bg-white/60"
+            >
+              <span class="text-[11px] font-bold text-slate-600 sm:text-xs">Save Galeri</span>
+              <span class="mt-0.5 rounded-full bg-slate-200 px-1.5 py-0.2 text-[9px] font-semibold text-slate-600">9:16 Siku</span>
+            </button>
+            <button
+              id="tabRaw34"
+              type="button"
+              data-mode="raw_34"
+              class="mode-tab flex flex-col items-center justify-center rounded-xl px-2 py-2 text-center transition-all hover:bg-white/60"
+            >
+              <span class="text-[11px] font-bold text-slate-600 sm:text-xs">Polosan</span>
+              <span class="mt-0.5 rounded-full bg-slate-200 px-1.5 py-0.2 text-[9px] font-semibold text-slate-600">3:4 Mentahan</span>
+            </button>
+          </div>
+
+          <!-- Interactive Canvas Frame -->
+          <div
+            id="canvasWrapper"
+            class="relative mx-auto flex w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/80 p-3 sm:p-4"
+          >
+            <canvas
+              id="previewCanvas"
+              class="preview-canvas block max-w-full rounded-xl shadow-lg"
+            ></canvas>
+          </div>
+
+          <!-- Canvas Helper Hints -->
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
+            <span>Ketuk kotak kosong untuk pilih file</span>
+            <span>Seret / cubit untuk atur posisi &amp; zoom</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Control Panel -->
+      <section class="flex flex-col gap-5 lg:col-span-7">
+        <!-- 1. UPLOAD FOTO (FILE / DOKUMEN FULL RES + GALERI) -->
+        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">1. Upload Foto (Resolusi Asli)</h2>
+              <p class="text-xs text-slate-500">
+                Gunakan <strong>Pilih dari File</strong> agar foto tidak dikompresi galeri HP.
+              </p>
+            </div>
+            <button
+              id="swapBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]"
+              title="Tukar posisi kamera depan dan belakang"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 3l4 4-4 4" />
+                <path d="M20 7H4" />
+                <path d="M8 21l-4-4 4-4" />
+                <path d="M4 17h16" />
+              </svg>
+              <span>Tukar Kamera (Swap)</span>
+            </button>
+          </div>
+
+          <!-- Hidden File Inputs: NO accept attribute for full-res File Manager -->
+          <input id="rearFileInput" type="file" class="hidden" />
+          <input id="rearGalleryInput" type="file" accept="image/*" class="hidden" />
+          <input id="frontFileInput" type="file" class="hidden" />
+          <input id="frontGalleryInput" type="file" accept="image/*" class="hidden" />
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- Rear Camera Slot -->
+            <div
+              id="rearDropzone"
+              class="flex flex-col justify-between rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 transition"
+            >
+              <div class="mb-3 flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-800 shadow-sm ring-1 ring-slate-200/80">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="3" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <path d="M21 15l-5-5L5 21" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-slate-900">Kamera Belakang (Utama)</div>
+                    <div class="text-[11px] text-slate-500">Card utama 3:4</div>
+                  </div>
+                </div>
+                <button
+                  id="clearRearBtn"
+                  type="button"
+                  class="hidden rounded-lg p-1 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+                  title="Hapus foto belakang"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Metadata Pill -->
+              <div id="rearMetaBox" class="mb-3 hidden rounded-xl border border-emerald-200/90 bg-emerald-50/70 p-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="rearFileName" class="truncate text-[11px] font-semibold text-slate-800"></span>
+                  <span class="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-bold text-white">
+                    Resolusi Asli Terjaga
+                  </span>
+                </div>
+                <div id="rearFileSpecs" class="mt-1 text-[10px] font-medium text-emerald-800"></div>
+              </div>
+
+              <!-- Upload Buttons -->
+              <div class="flex items-center gap-2">
+                <button
+                  id="rearPickFileBtn"
+                  type="button"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <span>Pilih dari File (Full Res)</span>
+                </button>
+                <button
+                  id="rearPickGalleryBtn"
+                  type="button"
+                  class="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-[0.98]"
+                >
+                  Galeri
+                </button>
+              </div>
+            </div>
+
+            <!-- Front Camera Slot -->
+            <div
+              id="frontDropzone"
+              class="flex flex-col justify-between rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 transition"
+            >
+              <div class="mb-3 flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-800 shadow-sm ring-1 ring-slate-200/80">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M6 20v-1a6 6 0 0 1 12 0v1" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-slate-900">Kamera Depan (Inset)</div>
+                    <div class="text-[11px] text-slate-500">Selfie pojok kiri atas</div>
+                  </div>
+                </div>
+                <button
+                  id="clearFrontBtn"
+                  type="button"
+                  class="hidden rounded-lg p-1 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
+                  title="Hapus foto depan"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Metadata Pill -->
+              <div id="frontMetaBox" class="mb-3 hidden rounded-xl border border-emerald-200/90 bg-emerald-50/70 p-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="frontFileName" class="truncate text-[11px] font-semibold text-slate-800"></span>
+                  <span class="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-bold text-white">
+                    Resolusi Asli Terjaga
+                  </span>
+                </div>
+                <div id="frontFileSpecs" class="mt-1 text-[10px] font-medium text-emerald-800"></div>
+              </div>
+
+              <!-- Upload Buttons -->
+              <div class="flex items-center gap-2">
+                <button
+                  id="frontPickFileBtn"
+                  type="button"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <span>Pilih dari File (Full Res)</span>
+                </button>
+                <button
+                  id="frontPickGalleryBtn"
+                  type="button"
+                  class="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-[0.98]"
+                >
+                  Galeri
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. ATUR POSISI, ZOOM & MIRROR -->
+        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">2. Posisi, Zoom &amp; Mirror</h2>
+              <p class="text-xs text-slate-500">Sesuaikan posisi foto 9:16 atau rasio lain di dalam bingkai 3:4</p>
+            </div>
+            <button
+              id="resetTransformBtn"
+              type="button"
+              class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Reset Posisi
+            </button>
+          </div>
+
+          <div class="mb-4 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
+            <button
+              id="ctrlRearTab"
+              type="button"
+              class="rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm transition"
+            >
+              Kamera Belakang
+            </button>
+            <button
+              id="ctrlFrontTab"
+              type="button"
+              class="rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-900"
+            >
+              Kamera Depan
+            </button>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <div class="mb-1 flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-700">Zoom</span>
+                <span id="activeZoomLabel" class="font-bold text-slate-900">100%</span>
+              </div>
+              <input id="activeZoomSlider" type="range" min="1" max="3" step="0.01" value="1" class="studio-slider w-full" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="font-medium text-slate-700">Geser X</span>
+                  <span id="activeXLabel" class="font-bold text-slate-900">0%</span>
+                </div>
+                <input id="activeXSlider" type="range" min="-0.8" max="0.8" step="0.005" value="0" class="studio-slider w-full" />
+              </div>
+
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="font-medium text-slate-700">Geser Y</span>
+                  <span id="activeYLabel" class="font-bold text-slate-900">0%</span>
+                </div>
+                <input id="activeYSlider" type="range" min="-0.8" max="0.8" step="0.005" value="0" class="studio-slider w-full" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+              <div>
+                <div class="text-xs font-semibold text-slate-800">Mirror Horizontal</div>
+                <div class="text-[11px] text-slate-500">Balik arah kiri-kanan foto aktif</div>
+              </div>
+              <button
+                id="activeMirrorBtn"
+                type="button"
+                aria-pressed="false"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-300 transition-colors duration-200 focus:outline-none"
+              >
+                <span
+                  id="activeMirrorKnob"
+                  class="pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow transition duration-200"
+                ></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. WHEEL / DRUM DATE & TIME PICKER + FOOTER SIGNATURE -->
+        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <!-- Raw 3:4 Mode Info Banner -->
+          <div id="raw34Notice" class="mb-4 hidden rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-800">
+            <strong>Mode Polosan (3:4) aktif:</strong> Tanggal, jam, dan teks nama otomatis disembunyikan pada pratinjau/export 3:4, tetapi tetap tersimpan untuk mode IG Story &amp; Save Galeri.
+          </div>
+
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">3. Tanggal, Waktu &amp; Nama Footer</h2>
+              <p class="text-xs text-slate-500">Tampil di mode IG Story (9:16) &amp; Save Galeri (9:16)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+                <input id="showDateToggle" type="checkbox" checked class="h-3.5 w-3.5 rounded accent-slate-900" />
+                <span>Tampilkan</span>
+              </label>
+              <button
+                id="nowBtn"
+                type="button"
+                class="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+              >
+                Pakai Waktu Sekarang
+              </button>
+            </div>
+          </div>
+
+          <!-- Date Format Selector -->
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2">
+            <span class="text-xs font-semibold text-slate-700">Format Tanggal</span>
+            <div class="inline-flex rounded-xl bg-slate-200/80 p-0.5 text-[11px] font-semibold">
+              <button
+                id="dateFmtLongBtn"
+                type="button"
+                class="rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition"
+              >
+                December 27, 2026
+              </button>
+              <button
+                id="dateFmtShortBtn"
+                type="button"
+                class="rounded-lg px-2.5 py-1 text-slate-600 transition hover:text-slate-900"
+              >
+                12/27/2026
+              </button>
+            </div>
+          </div>
+
+          <!-- Date Drum Picker -->
+          <div class="mb-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+            <div class="mb-2 grid grid-cols-3 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span>Bulan</span>
+              <span>Tanggal</span>
+              <span>Tahun</span>
+            </div>
+            <div class="relative grid grid-cols-3 gap-2">
+              <div class="pointer-events-none absolute inset-x-0 top-1/2 z-0 h-9 -translate-y-1/2 rounded-xl border border-slate-200 bg-white shadow-sm"></div>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <button type="button" data-step="month:-1" class="step-btn mb-0.5 px-3 text-[10px] font-bold text-slate-400 hover:text-slate-900">▲</button>
+                <div id="wheel-month" class="wheel-column w-full"></div>
+                <button type="button" data-step="month:1" class="step-btn mt-0.5 px-3 text-[10px] font-bold text-slate-400 hover:text-slate-900">▼</button>
+              </div>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <button type="button" data-step="day:-1" class="step-btn mb-0.5 px-3 text-[10px] font-bold text-slate-400 hover:text-slate-900">▲</button>
+                <div id="wheel-day" class="wheel-column w-full"></div>
+                <button type="button" data-step="day:1" class="step-btn mt-0.5 px-3 text-[10px] font-bold text-slate-400 hover:text-slate-900">▼</button>
+              </div>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <button type="button" data-step="year:-1" class="step-btn mb-0.5 px-3 text-[10px] font-bold text-slate-400 hover:text-slate-900">▲</button>
+                <div id="wheel-year" class="wheel-column w-full"></div>
+                <button type="button" data-step="year:1" class="step-btn mt-0.5 px-3 text-[10px] font-bold text-slate-400 hover:text-slate-900">▼</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Time Drum Picker -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+            <div class="mb-2 grid grid-cols-4 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span>Jam</span>
+              <span>Menit</span>
+              <span>Detik</span>
+              <span>AM/PM</span>
+            </div>
+            <div class="relative grid grid-cols-4 gap-2">
+              <div class="pointer-events-none absolute inset-x-0 top-1/2 z-0 h-9 -translate-y-1/2 rounded-xl border border-slate-200 bg-white shadow-sm"></div>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <button type="button" data-step="hour:-1" class="step-btn mb-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▲</button>
+                <div id="wheel-hour" class="wheel-column w-full"></div>
+                <button type="button" data-step="hour:1" class="step-btn mt-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▼</button>
+              </div>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <button type="button" data-step="minute:-1" class="step-btn mb-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▲</button>
+                <div id="wheel-minute" class="wheel-column w-full"></div>
+                <button type="button" data-step="minute:1" class="step-btn mt-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▼</button>
+              </div>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <button type="button" data-step="second:-1" class="step-btn mb-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▲</button>
+                <div id="wheel-second" class="wheel-column w-full"></div>
+                <button type="button" data-step="second:1" class="step-btn mt-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▼</button>
+              </div>
+
+              <div class="relative z-10 flex flex-col items-center">
+                <button type="button" data-step="ampm:-1" class="step-btn mb-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▲</button>
+                <div id="wheel-ampm" class="wheel-column w-full"></div>
+                <button type="button" data-step="ampm:1" class="step-btn mt-0.5 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-900">▼</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Formatted Date Badge -->
+          <div class="mt-3 flex items-center justify-between rounded-xl bg-slate-100 px-3.5 py-2 text-xs">
+            <span class="font-medium text-slate-500">Pratinjau waktu:</span>
+            <span id="formattedDatePreview" class="font-bold text-slate-900"></span>
+          </div>
+
+          <!-- Footer Signature Name Input -->
+          <div class="mt-4 border-t border-slate-200 pt-4">
+            <div class="mb-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <label for="footerTextInput" class="text-xs font-bold text-slate-900">Teks Nama / Signature</label>
+                <label class="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                  <input id="showFooterToggle" type="checkbox" checked class="h-3 w-3 rounded accent-slate-900" />
+                  <span>Aktif</span>
+                </label>
+              </div>
+              <button
+                id="clearFooterBtn"
+                type="button"
+                class="text-xs font-semibold text-slate-500 transition hover:text-slate-900"
+              >
+                Kosongkan
+              </button>
+            </div>
+            <input
+              id="footerTextInput"
+              type="text"
+              value="IJASSS"
+              maxlength="28"
+              placeholder="Contoh: IJASSS"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold uppercase tracking-wide text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+            />
+          </div>
+        </div>
+
+        <!-- 4. THREE-MODE EXPORT BAR -->
+        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">4. Export 3 Mode (Tanpa Watermark)</h2>
+              <p class="text-xs text-slate-500">Pilih kualitas lalu ekspor langsung salah satu dari 3 versi</p>
+            </div>
+
+            <!-- Format Toggle -->
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-semibold">
+              <button
+                id="fmtPngBtn"
+                type="button"
+                class="rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition"
+              >
+                PNG Lossless
+              </button>
+              <button
+                id="fmtJpgBtn"
+                type="button"
+                class="rounded-lg px-2.5 py-1 text-slate-500 transition hover:text-slate-900"
+              >
+                JPG 100%
+              </button>
+            </div>
+          </div>
+
+          <!-- Resolution Selector -->
+          <div class="mb-4 grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="resolution" value="hd" class="peer hidden" />
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-center transition peer-checked:border-slate-900 peer-checked:bg-slate-900 peer-checked:text-white">
+                <div class="text-xs font-bold">HD Standar</div>
+                <div class="mt-0.5 text-[10px] opacity-75">1080×1920</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="resolution" value="2k" class="peer hidden" checked />
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-center transition peer-checked:border-slate-900 peer-checked:bg-slate-900 peer-checked:text-white">
+                <div class="text-xs font-bold">2K Tajam</div>
+                <div class="mt-0.5 text-[10px] opacity-75">1440×2560</div>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="resolution" value="4k" class="peer hidden" />
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-center transition peer-checked:border-slate-900 peer-checked:bg-slate-900 peer-checked:text-white">
+                <div class="text-xs font-bold">Ultra 4K</div>
+                <div class="mt-0.5 text-[10px] opacity-75">2160×3840</div>
+              </div>
+            </label>
+          </div>
+
+          <!-- 3 Dedicated 1-Click Export Buttons -->
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <button
+              id="exportIgStoryBtn"
+              type="button"
+              data-export-mode="ig_story"
+              class="export-btn flex flex-col items-center justify-center rounded-2xl border-2 border-slate-900 bg-slate-900 px-3 py-3 text-center text-white shadow-sm transition hover:opacity-95 active:scale-[0.98]"
+            >
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Export IG Story</span>
+              </span>
+              <span class="mt-0.5 text-[10px] opacity-80">9:16 Melengkung</span>
+            </button>
+
+            <button
+              id="exportGalleryBtn"
+              type="button"
+              data-export-mode="gallery_save"
+              class="export-btn flex flex-col items-center justify-center rounded-2xl border-2 border-slate-200 bg-white px-3 py-3 text-center text-slate-900 transition hover:border-slate-900 active:scale-[0.98]"
+            >
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Export Save Galeri</span>
+              </span>
+              <span class="mt-0.5 text-[10px] opacity-70">9:16 Siku + Nama</span>
+            </button>
+
+            <button
+              id="exportRawBtn"
+              type="button"
+              data-export-mode="raw_34"
+              class="export-btn flex flex-col items-center justify-center rounded-2xl border-2 border-slate-200 bg-white px-3 py-3 text-center text-slate-900 transition hover:border-slate-900 active:scale-[0.98]"
+            >
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Export Polosan</span>
+              </span>
+              <span class="mt-0.5 text-[10px] opacity-70">3:4 Mentahan</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- IN-ROOM SAVE & DOWNLOAD MODAL -->
+  <div
+    id="saveModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="saveModalTitle"
+  >
+    <div class="modal-card flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div>
+          <h3 id="saveModalTitle" class="text-sm font-bold text-slate-900">Hasil Siap Disimpan</h3>
+          <p id="saveModalMeta" class="mt-0.5 text-[11px] font-medium text-emerald-700"></p>
+        </div>
+        <button
+          id="closeModalIconBtn"
+          type="button"
+          class="rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
+          aria-label="Tutup modal"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto bg-slate-50 px-5 py-4">
+        <div class="mb-3 rounded-2xl border border-amber-200/80 bg-amber-50 px-3.5 py-2.5 text-[11px] font-medium leading-relaxed text-amber-900">
+          <strong>Cara simpan cepat:</strong><br />
+          • <strong>HP:</strong> Tekan &amp; tahan gambar di bawah → <em>Simpan Gambar</em>.<br />
+          • <strong>Laptop:</strong> Klik kanan gambar → <em>Save Image As...</em>
+        </div>
+
+        <div class="flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-900/5 p-2.5">
+          <img
+            id="modalResultImg"
+            alt="Hasil BeReal resolusi tinggi"
+            class="max-h-[46vh] w-auto rounded-xl object-contain shadow-md"
+          />
+        </div>
+      </div>
+
+      <div class="border-t border-slate-200 bg-white px-5 py-4">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="modalDownloadBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 active:scale-[0.98]"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Download File</span>
+          </button>
+
+          <button
+            id="modalShareBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-100 active:scale-[0.98]"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+            <span>Bagikan / Galeri</span>
+          </button>
+
+          <button
+            id="modalCopyBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98]"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span>Salin Gambar</span>
+          </button>
+
+          <button
+            id="modalCloseBtn"
+            type="button"
+            class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98]"
+          >
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-5 left-1/2 z-[60] max-w-[90vw] -translate-x-1/2 translate-y-4 rounded-2xl bg-slate-900 px-4 py-2.5 text-center text-xs font-semibold text-white opacity-0 shadow-xl transition-all duration-200"
+  ></div>
+
+  <script>
+    // =========================================================================
+    // 1. LOCKED CALIBRATED SPECIFICATIONS (IMMUTABLE)
+    // =========================================================================
+    const CALIBRATION = Object.freeze({
+      baseWidth: 1080,
+      story: Object.freeze({
+        topBarRatio: 160 / 1920,       // 8.333% of 9:16 height
+        cardHeightRatio: 1440 / 1920,  // 75.000% of 9:16 height
+        bottomBarRatio: 320 / 1920,    // 16.667% of 9:16 height (2x top bar)
+        igCardRadiusRatio: 52 / 1080,  // ~4.815% of card width
+        dateYRatio: 0.862,             // Date/time vertical center
+        nameYRatio: 0.928,             // Signature vertical center
+        dateSizeRatio: 32 / 1080,
+        nameSizeRatio: 74 / 1080,
+      }),
+      card: Object.freeze({
+        insetWidthRatio: 330 / 1080,   // 30.556% of card width
+        insetAspect: 4 / 3,            // Exact 3:4 portrait inset
+        insetLeftRatio: 37 / 1080,     // 3.426% from card left edge
+        insetTopRatio: 41 / 1080,      // 3.796% from card top edge
+        insetRadiusRatio: 40 / 1080,   // 3.704% concentric corner radius
+        insetBorderRatio: 5.5 / 1080,  // 0.509% solid black border
+        wmSizeRatio: 48 / 1080,        // BeReal. font size
+        wmBottomOffsetRatio: 24 / 1080,// Baseline offset from bottom edge
+        wmShadowBlurRatio: 3 / 1080,
+      }),
+      resolutions: Object.freeze({
+        ig_story: Object.freeze({ hd: [1080, 1920], '2k': [1440, 2560], '4k': [2160, 3840] }),
+        gallery_save: Object.freeze({ hd: [1080, 1920], '2k': [1440, 2560], '4k': [2160, 3840] }),
+        raw_34: Object.freeze({ hd: [1080, 1440], '2k': [1440, 1920], '4k': [2160, 2880] }),
+      }),
+    });
+
+    const MONTHS = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const ALLOWED_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'bmp', 'gif', 'heic', 'heif'];
+    const ITEM_HEIGHT = 36;
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'ig_story',       // 'ig_story' | 'gallery_save' | 'raw_34'
+      activeCtrl: 'rear',     // 'rear' | 'front'
+      exportFormat: 'png',    // 'png' | 'jpg'
+      showDate: true,
+      dateFormat: 'long',     // 'long' | 'short'
+      showFooter: true,
+      footerText: 'IJASSS',
+      interactingTarget: null,
+      rear: {
+        img: null,
+        url: null,
+        meta: null,
+        transform: { x: 0, y: 0, zoom: 1, mirror: false },
+      },
+      front: {
+        img: null,
+        url: null,
+        meta: null,
+        transform: { x: 0, y: 0, zoom: 1, mirror: false },
+      },
+      date: {
+        month: 11,
+        day: 27,
+        year: 2026,
+        hour: 3,
+        minute: 36,
+        second: 56,
+        ampm: 'PM',
+      },
+      drag: {
+        active: false,
+        target: null,
+        startX: 0,
+        startY: 0,
+        origX: 0,
+        origY: 0,
+        boxW: 1,
+        boxH: 1,
+        moved: false,
+      },
+      pinch: {
+        active: false,
+        target: null,
+        startDist: 0,
+        startZoom: 1,
+      },
+      lastExport: {
+        dataUrl: null,
+        blob: null,
+        pngBlob: null,
+        filename: 'bereal.png',
+        mime: 'image/png',
+      },
+    };
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+    const previewCanvas = document.getElementById('previewCanvas');
+    const ctx = previewCanvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+
+    const calibToggleBtn = document.getElementById('calibToggleBtn');
+    const calibPanel = document.getElementById('calibPanel');
+    const calibChevron = document.getElementById('calibChevron');
+
+    const modeTabs = document.querySelectorAll('.mode-tab');
+    const exportBtns = document.querySelectorAll('.export-btn');
+    const raw34Notice = document.getElementById('raw34Notice');
+
+    const rearFileInput = document.getElementById('rearFileInput');
+    const rearGalleryInput = document.getElementById('rearGalleryInput');
+    const frontFileInput = document.getElementById('frontFileInput');
+    const frontGalleryInput = document.getElementById('frontGalleryInput');
+
+    const rearDropzone = document.getElementById('rearDropzone');
+    const frontDropzone = document.getElementById('frontDropzone');
+    const rearMetaBox = document.getElementById('rearMetaBox');
+    const frontMetaBox = document.getElementById('frontMetaBox');
+    const rearFileName = document.getElementById('rearFileName');
+    const frontFileName = document.getElementById('frontFileName');
+    const rearFileSpecs = document.getElementById('rearFileSpecs');
+    const frontFileSpecs = document.getElementById('frontFileSpecs');
+    const clearRearBtn = document.getElementById('clearRearBtn');
+    const clearFrontBtn = document.getElementById('clearFrontBtn');
+
+    const swapBtn = document.getElementById('swapBtn');
+    const ctrlRearTab = document.getElementById('ctrlRearTab');
+    const ctrlFrontTab = document.getElementById('ctrlFrontTab');
+    const activeZoomSlider = document.getElementById('activeZoomSlider');
+    const activeXSlider = document.getElementById('activeXSlider');
+    const activeYSlider = document.getElementById('activeYSlider');
+    const activeZoomLabel = document.getElementById('activeZoomLabel');
+    const activeXLabel = document.getElementById('activeXLabel');
+    const activeYLabel = document.getElementById('activeYLabel');
+    const activeMirrorBtn = document.getElementById('activeMirrorBtn');
+    const activeMirrorKnob = document.getElementById('activeMirrorKnob');
+    const resetTransformBtn = document.getElementById('resetTransformBtn');
+
+    const showDateToggle = document.getElementById('showDateToggle');
+    const dateFmtLongBtn = document.getElementById('dateFmtLongBtn');
+    const dateFmtShortBtn = document.getElementById('dateFmtShortBtn');
+    const nowBtn = document.getElementById('nowBtn');
+    const formattedDatePreview = document.getElementById('formattedDatePreview');
+    const showFooterToggle = document.getElementById('showFooterToggle');
+    const footerTextInput = document.getElementById('footerTextInput');
+    const clearFooterBtn = document.getElementById('clearFooterBtn');
+    const fmtPngBtn = document.getElementById('fmtPngBtn');
+    const fmtJpgBtn = document.getElementById('fmtJpgBtn');
+
+    const saveModal = document.getElementById('saveModal');
+    const saveModalTitle = document.getElementById('saveModalTitle');
+    const saveModalMeta = document.getElementById('saveModalMeta');
+    const modalResultImg = document.getElementById('modalResultImg');
+    const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+    const modalShareBtn = document.getElementById('modalShareBtn');
+    const modalCopyBtn = document.getElementById('modalCopyBtn');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+    const closeModalIconBtn = document.getElementById('closeModalIconBtn');
+    const toastEl = document.getElementById('toast');
+
+    // =========================================================================
+    // 4. UTILITIES
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.classList.toggle('bg-red-600', isError);
+      toastEl.classList.toggle('bg-slate-900', !isError);
+      toastEl.classList.remove('opacity-0', 'translate-y-4');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('opacity-0', 'translate-y-4');
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    function getFormattedDate() {
+      const { month, day, year, hour, minute, second, ampm } = state.date;
+      if (state.dateFormat === 'short') {
+        return `${month + 1}/${day}/${year} · ${hour}:${pad2(minute)}:${pad2(second)} ${ampm}`;
+      }
+      return `${MONTHS[month]} ${day}, ${year} · ${hour}:${pad2(minute)}:${pad2(second)} ${ampm}`;
+    }
+
+    // Calibration panel toggle
+    calibToggleBtn.addEventListener('click', () => {
+      const isHidden = calibPanel.classList.toggle('hidden');
+      calibChevron.classList.toggle('rotate-180', !isHidden);
+    });
+
+    // =========================================================================
+    // 5. FULL-RESOLUTION FILE LOADER
+    // =========================================================================
+    function isSupportedImageFile(file) {
+      if (file.type && file.type.startsWith('image/')) return true;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      return ALLOWED_EXTS.includes(ext);
+    }
+
+    function commitLoadedImage(img, srcUrl, isObjectUrl, file, slotKey) {
+      const slot = state[slotKey];
+      if (slot.url && slot.url.startsWith('blob:')) {
+        URL.revokeObjectURL(slot.url);
+      }
+      slot.img = img;
+      slot.url = isObjectUrl ? srcUrl : null;
+      slot.meta = {
+        name: file.name,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        size: file.size,
+      };
+      slot.transform = { x: 0, y: 0, zoom: 1, mirror: false };
+      updateSlotMetaUI();
+      syncTransformUI();
+      renderPreview();
+      showToast(
+        `${slotKey === 'rear' ? 'Kamera Belakang' : 'Kamera Depan'} dimuat (${img.naturalWidth} × ${img.naturalHeight} px)`
+      );
+    }
+
+    function loadViaFileReader(file, slotKey) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => commitLoadedImage(img, reader.result, false, file, slotKey);
+        img.onerror = () => {
+          const ext = (file.name.split('.').pop() || '').toLowerCase();
+          if (ext === 'heic' || ext === 'heif') {
+            showToast('Format HEIC belum didukung browser ini. Konversi ke JPG/PNG dulu ya.', true);
+          } else {
+            showToast('Gagal membaca file gambar. Pastikan file tidak rusak.', true);
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.onerror = () => showToast('Gagal membaca file dari perangkat.', true);
+      reader.readAsDataURL(file);
+    }
+
+    function loadFileIntoSlot(file, slotKey) {
+      if (!file) return;
+      if (!isSupportedImageFile(file)) {
+        showToast('File tidak didukung. Pilih file foto (JPG, PNG, WEBP, AVIF, dll).', true);
+        return;
+      }
+      try {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => commitLoadedImage(img, objectUrl, true, file, slotKey);
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          loadViaFileReader(file, slotKey);
+        };
+        img.src = objectUrl;
+      } catch (err) {
+        loadViaFileReader(file, slotKey);
+      }
+    }
+
+    function clearSlot(slotKey) {
+      const slot = state[slotKey];
+      if (slot.url && slot.url.startsWith('blob:')) URL.revokeObjectURL(slot.url);
+      slot.img = null;
+      slot.url = null;
+      slot.meta = null;
+      slot.transform = { x: 0, y: 0, zoom: 1, mirror: false };
+      updateSlotMetaUI();
+      syncTransformUI();
+      renderPreview();
+    }
+
+    function updateSlotMetaUI() {
+      if (state.rear.meta) {
+        rearMetaBox.classList.remove('hidden');
+        clearRearBtn.classList.remove('hidden');
+        rearFileName.textContent = state.rear.meta.name;
+        rearFileSpecs.textContent = `${state.rear.meta.width} × ${state.rear.meta.height} px • ${formatBytes(state.rear.meta.size)}`;
+      } else {
+        rearMetaBox.classList.add('hidden');
+        clearRearBtn.classList.add('hidden');
+      }
+
+      if (state.front.meta) {
+        frontMetaBox.classList.remove('hidden');
+        clearFrontBtn.classList.remove('hidden');
+        frontFileName.textContent = state.front.meta.name;
+        frontFileSpecs.textContent = `${state.front.meta.width} × ${state.front.meta.height} px • ${formatBytes(state.front.meta.size)}`;
+      } else {
+        frontMetaBox.classList.add('hidden');
+        clearFrontBtn.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 6. CALIBRATED CANVAS LAYOUT & RENDERING ENGINE
+    // =========================================================================
+    function getLayoutMetrics(mode, width, height) {
+      const is916 = mode === 'ig_story' || mode === 'gallery_save';
+      const cardX = 0;
+      const cardW = width;
+      const cardY = is916 ? Math.round(height * CALIBRATION.story.topBarRatio) : 0;
+      const cardH = is916 ? Math.round(height * CALIBRATION.story.cardHeightRatio) : height;
+      const cardRadius = mode === 'ig_story' ? Math.round(cardW * CALIBRATION.story.igCardRadiusRatio) : 0;
+
+      const insetW = Math.round(cardW * CALIBRATION.card.insetWidthRatio);
+      const insetH = Math.round(insetW * CALIBRATION.card.insetAspect);
+      const insetX = cardX + Math.round(cardW * CALIBRATION.card.insetLeftRatio);
+      const insetY = cardY + Math.round(cardW * CALIBRATION.card.insetTopRatio);
+      const insetRadius = Math.round(cardW * CALIBRATION.card.insetRadiusRatio);
+      const insetBorder = Math.max(1.8, cardW * CALIBRATION.card.insetBorderRatio);
+
+      return {
+        mode, is916, width, height,
+        cardX, cardY, cardW, cardH, cardRadius,
+        insetX, insetY, insetW, insetH, insetRadius, insetBorder,
+      };
+    }
+
+    function roundedRectPath(targetCtx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      targetCtx.beginPath();
+      if (radius <= 0) {
+        targetCtx.rect(x, y, w, h);
+      } else {
+        targetCtx.moveTo(x + radius, y);
+        targetCtx.arcTo(x + w, y, x + w, y + h, radius);
+        targetCtx.arcTo(x + w, y + h, x, y + h, radius);
+        targetCtx.arcTo(x, y + h, x, y, radius);
+        targetCtx.arcTo(x, y, x + w, y, radius);
+        targetCtx.closePath();
+      }
+    }
+
+    function drawCoverImage(targetCtx, img, x, y, w, h, transform) {
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const boxAspect = w / h;
+      let baseW, baseH;
+      if (imgAspect > boxAspect) {
+        baseH = h;
+        baseW = h * imgAspect;
+      } else {
+        baseW = w;
+        baseH = w / imgAspect;
+      }
+
+      const drawW = baseW * transform.zoom;
+      const drawH = baseH * transform.zoom;
+      const maxOffsetX = Math.max(0, (drawW - w) / 2);
+      const maxOffsetY = Math.max(0, (drawH - h) / 2);
+      const clampedX = Math.max(-maxOffsetX, Math.min(maxOffsetX, transform.x * w));
+      const clampedY = Math.max(-maxOffsetY, Math.min(maxOffsetY, transform.y * h));
+
+      targetCtx.save();
+      targetCtx.imageSmoothingEnabled = true;
+      targetCtx.imageSmoothingQuality = 'high';
+
+      if (transform.mirror) {
+        targetCtx.translate(x + w, y);
+        targetCtx.scale(-1, 1);
+        const drawX = (w - drawW) / 2 - clampedX;
+        const drawY = (h - drawH) / 2 + clampedY;
+        targetCtx.drawImage(img, drawX, drawY, drawW, drawH);
+      } else {
+        const drawX = x + (w - drawW) / 2 + clampedX;
+        const drawY = y + (h - drawH) / 2 + clampedY;
+        targetCtx.drawImage(img, drawX, drawY, drawW, drawH);
+      }
+      targetCtx.restore();
+    }
+
+    function renderToCanvas(targetCtx, mode, width, height, isPreview = false) {
+      const m = getLayoutMetrics(mode, width, height);
+      targetCtx.clearRect(0, 0, width, height);
+      targetCtx.imageSmoothingEnabled = true;
+      targetCtx.imageSmoothingQuality = 'high';
+
+      // Pure black background for 9:16 modes
+      if (m.is916) {
+        targetCtx.fillStyle = '#000000';
+        targetCtx.fillRect(0, 0, width, height);
+
+        // Very subtle perimeter shadow on IG Story rounded card
+        if (mode === 'ig_story') {
+          targetCtx.save();
+          targetCtx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+          targetCtx.shadowBlur = Math.round(width * 0.018);
+          targetCtx.shadowOffsetX = 0;
+          targetCtx.shadowOffsetY = 0;
+          roundedRectPath(targetCtx, m.cardX, m.cardY, m.cardW, m.cardH, m.cardRadius);
+          targetCtx.fillStyle = '#121215';
+          targetCtx.fill();
+          targetCtx.restore();
+        }
+      }
+
+      // Clip 3:4 Main Card
+      targetCtx.save();
+      roundedRectPath(targetCtx, m.cardX, m.cardY, m.cardW, m.cardH, m.cardRadius);
+      targetCtx.clip();
+
+      if (state.rear.img) {
+        drawCoverImage(targetCtx, state.rear.img, m.cardX, m.cardY, m.cardW, m.cardH, state.rear.transform);
+      } else {
+        targetCtx.fillStyle = '#16161A';
+        targetCtx.fillRect(m.cardX, m.cardY, m.cardW, m.cardH);
+        if (isPreview) {
+          targetCtx.save();
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+          targetCtx.lineWidth = Math.max(1.5, width * 0.004);
+          targetCtx.setLineDash([width * 0.022, width * 0.016]);
+          const pad = width * 0.032;
+          roundedRectPath(
+            targetCtx,
+            m.cardX + pad,
+            m.cardY + pad,
+            m.cardW - pad * 2,
+            m.cardH - pad * 2,
+            Math.max(0, m.cardRadius - pad * 0.4)
+          );
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          const cx = m.cardX + m.cardW / 2;
+          const cy = m.cardY + m.cardH * 0.50;
+          const iconS = width * 0.065;
+          targetCtx.strokeStyle = 'rgba(255,255,255,0.78)';
+          targetCtx.lineWidth = Math.max(1.8, width * 0.005);
+          targetCtx.lineCap = 'round';
+          targetCtx.lineJoin = 'round';
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx, cy - iconS * 0.45);
+          targetCtx.lineTo(cx, cy + iconS * 0.35);
+          targetCtx.moveTo(cx - iconS * 0.32, cy - iconS * 0.12);
+          targetCtx.lineTo(cx, cy - iconS * 0.45);
+          targetCtx.lineTo(cx + iconS * 0.32, cy - iconS * 0.12);
+          targetCtx.moveTo(cx - iconS * 0.48, cy + iconS * 0.48);
+          targetCtx.lineTo(cx + iconS * 0.48, cy + iconS * 0.48);
+          targetCtx.stroke();
+
+          targetCtx.fillStyle = 'rgba(255,255,255,0.9)';
+          targetCtx.font = `600 ${Math.round(width * 0.033)}px Poppins, sans-serif`;
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText('Tap untuk Kamera Belakang (3:4)', cx, cy + iconS * 1.15);
+          targetCtx.restore();
+        }
+      }
+
+      // Semi-Transparent White "BeReal." Watermark
+      targetCtx.save();
+      const wmSize = Math.round(m.cardW * CALIBRATION.card.wmSizeRatio);
+      targetCtx.font = `700 ${wmSize}px Inter, Poppins, -apple-system, BlinkMacSystemFont, sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'alphabetic';
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      targetCtx.shadowColor = 'rgba(0, 0, 0, 0.16)';
+      targetCtx.shadowBlur = Math.max(1, m.cardW * CALIBRATION.card.wmShadowBlurRatio);
+      targetCtx.fillText(
+        'BeReal.',
+        m.cardX + m.cardW / 2,
+        m.cardY + m.cardH - Math.round(m.cardW * CALIBRATION.card.wmBottomOffsetRatio)
+      );
+      targetCtx.restore();
+
+      // Subtle Drop Shadow behind Front-Cam Inset
+      targetCtx.save();
+      targetCtx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+      targetCtx.shadowBlur = Math.round(m.cardW * 0.014);
+      targetCtx.shadowOffsetX = 0;
+      targetCtx.shadowOffsetY = Math.round(m.cardW * 0.004);
+      roundedRectPath(targetCtx, m.insetX, m.insetY, m.insetW, m.insetH, m.insetRadius);
+      targetCtx.fillStyle = '#000000';
+      targetCtx.fill();
+      targetCtx.restore();
+
+      // Top-Left Front-Camera Inset Clip
+      targetCtx.save();
+      roundedRectPath(targetCtx, m.insetX, m.insetY, m.insetW, m.insetH, m.insetRadius);
+      targetCtx.clip();
+
+      if (state.front.img) {
+        drawCoverImage(targetCtx, state.front.img, m.insetX, m.insetY, m.insetW, m.insetH, state.front.transform);
+      } else {
+        targetCtx.fillStyle = '#242429';
+        targetCtx.fillRect(m.insetX, m.insetY, m.insetW, m.insetH);
+        if (isPreview) {
+          targetCtx.save();
+          targetCtx.strokeStyle = 'rgba(255,255,255,0.52)';
+          targetCtx.lineWidth = Math.max(1.4, width * 0.0035);
+          targetCtx.setLineDash([width * 0.015, width * 0.012]);
+          const ipad = m.insetW * 0.065;
+          roundedRectPath(
+            targetCtx,
+            m.insetX + ipad,
+            m.insetY + ipad,
+            m.insetW - ipad * 2,
+            m.insetH - ipad * 2,
+            Math.max(4, m.insetRadius - ipad * 0.5)
+          );
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          targetCtx.fillStyle = 'rgba(255,255,255,0.92)';
+          targetCtx.font = `600 ${Math.round(m.insetW * 0.11)}px Poppins, sans-serif`;
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText('Tap Kamera', m.insetX + m.insetW / 2, m.insetY + m.insetH * 0.44);
+          targetCtx.fillText('Depan', m.insetX + m.insetW / 2, m.insetY + m.insetH * 0.57);
+          targetCtx.restore();
+        }
+      }
+      targetCtx.restore();
+
+      // Calibrated Solid Black Border on Front-Cam Inset
+      targetCtx.save();
+      roundedRectPath(targetCtx, m.insetX, m.insetY, m.insetW, m.insetH, m.insetRadius);
+      targetCtx.strokeStyle = '#000000';
+      targetCtx.lineWidth = m.insetBorder;
+      targetCtx.stroke();
+      targetCtx.restore();
+
+      // Subtle active selection indicator ONLY during preview interaction
+      if (isPreview && state.interactingTarget) {
+        targetCtx.save();
+        targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        targetCtx.lineWidth = 2;
+        if (state.interactingTarget === 'front') {
+          roundedRectPath(targetCtx, m.insetX, m.insetY, m.insetW, m.insetH, m.insetRadius);
+        } else {
+          roundedRectPath(targetCtx, m.cardX + 1, m.cardY + 1, m.cardW - 2, m.cardH - 2, m.cardRadius);
+        }
+        targetCtx.stroke();
+        targetCtx.restore();
+      }
+
+      targetCtx.restore(); // End 3:4 Card Clip
+
+      // Footer in Bottom Black Bar (Modes 1 & 2 only)
+      if (m.is916) {
+        targetCtx.save();
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+
+        if (state.showDate) {
+          targetCtx.fillStyle = '#B0B0B5';
+          const dateSize = Math.round(width * CALIBRATION.story.dateSizeRatio);
+          targetCtx.font = `400 ${dateSize}px Inter, Poppins, -apple-system, BlinkMacSystemFont, sans-serif`;
+          targetCtx.fillText(getFormattedDate(), width / 2, Math.round(height * CALIBRATION.story.dateYRatio));
+        }
+
+        const customText = state.showFooter ? state.footerText.trim().toUpperCase() : '';
+        if (customText) {
+          targetCtx.fillStyle = '#FFFFFF';
+          const nameSize = Math.round(width * CALIBRATION.story.nameSizeRatio);
+          targetCtx.font = `900 ${nameSize}px Inter, Poppins, -apple-system, BlinkMacSystemFont, sans-serif`;
+          targetCtx.fillText(customText, width / 2, Math.round(height * CALIBRATION.story.nameYRatio));
+        }
+        targetCtx.restore();
+      }
+    }
+
+    function renderPreview() {
+      const maxW = Math.min(350, Math.max(250, canvasWrapper.clientWidth - 28));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = maxW;
+      const cssH = state.mode === 'raw_34' ? Math.round(cssW * (4 / 3)) : Math.round(cssW * (16 / 9));
+
+      previewCanvas.style.width = `${cssW}px`;
+      previewCanvas.style.height = `${cssH}px`;
+      previewCanvas.width = Math.round(cssW * dpr);
+      previewCanvas.height = Math.round(cssH * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderToCanvas(ctx, state.mode, cssW, cssH, true);
+    }
+
+    // =========================================================================
+    // 7. DIRECT CANVAS INTERACTION (DRAG, CLICK-TO-UPLOAD, WHEEL & PINCH ZOOM)
+    // =========================================================================
+    function getCanvasPoint(clientX, clientY) {
+      const rect = previewCanvas.getBoundingClientRect();
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top,
+        w: rect.width,
+        h: rect.height,
+      };
+    }
+
+    function hitTest(pt) {
+      const m = getLayoutMetrics(state.mode, pt.w, pt.h);
+      if (pt.x >= m.insetX && pt.x <= m.insetX + m.insetW && pt.y >= m.insetY && pt.y <= m.insetY + m.insetH) {
+        return { target: 'front', boxW: m.insetW, boxH: m.insetH };
+      }
+      if (pt.x >= m.cardX && pt.x <= m.cardX + m.cardW && pt.y >= m.cardY && pt.y <= m.cardY + m.cardH) {
+        return { target: 'rear', boxW: m.cardW, boxH: m.cardH };
+      }
+      return null;
+    }
+
+    previewCanvas.addEventListener('pointerdown', (e) => {
+      if (state.pinch.active) return;
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      const hit = hitTest(pt);
+      if (!hit) return;
+
+      const t = state[hit.target].transform;
+      state.drag = {
+        active: true,
+        target: hit.target,
+        startX: pt.x,
+        startY: pt.y,
+        origX: t.x,
+        origY: t.y,
+        boxW: hit.boxW,
+        boxH: hit.boxH,
+        moved: false,
+      };
+      state.interactingTarget = hit.target;
+      setActiveCtrl(hit.target);
+      renderPreview();
+      previewCanvas.setPointerCapture(e.pointerId);
+    });
+
+    previewCanvas.addEventListener('pointermove', (e) => {
+      if (!state.drag.active || state.pinch.active) return;
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      const dx = pt.x - state.drag.startX;
+      const dy = pt.y - state.drag.startY;
+      if (Math.hypot(dx, dy) > 4) state.drag.moved = true;
+
+      const slot = state[state.drag.target];
+      if (!slot.img) return;
+
+      slot.transform.x = Math.max(-0.8, Math.min(0.8, state.drag.origX + dx / state.drag.boxW));
+      slot.transform.y = Math.max(-0.8, Math.min(0.8, state.drag.origY + dy / state.drag.boxH));
+      syncTransformUI();
+      renderPreview();
+    });
+
+    function endDrag() {
+      if (!state.drag.active) return;
+      const { moved, target } = state.drag;
+      state.drag.active = false;
+      state.interactingTarget = null;
+      renderPreview();
+
+      if (!moved && !state[target].img) {
+        if (target === 'front') frontFileInput.click();
+        else rearFileInput.click();
+      }
+    }
+
+    previewCanvas.addEventListener('pointerup', endDrag);
+    previewCanvas.addEventListener('pointercancel', endDrag);
+
+    // Pinch-to-zoom for mobile touchscreens
+    previewCanvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          const midX = (t1.clientX + t2.clientX) / 2;
+          const midY = (t1.clientY + t2.clientY) / 2;
+          const hit = hitTest(getCanvasPoint(midX, midY));
+          if (!hit || !state[hit.target].img) return;
+
+          state.drag.active = false;
+          state.interactingTarget = hit.target;
+          state.pinch = {
+            active: true,
+            target: hit.target,
+            startDist: Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY),
+            startZoom: state[hit.target].transform.zoom,
+          };
+          setActiveCtrl(hit.target);
+        }
+      },
+      { passive: false }
+    );
+
+    previewCanvas.addEventListener(
+      'touchmove',
+      (e) => {
+        if (state.pinch.active && e.touches.length === 2) {
+          e.preventDefault();
+          const t1 = e.touches[0];
+          const t2 = e.touches[1];
+          const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+          const scale = dist / Math.max(1, state.pinch.startDist);
+          const targetSlot = state[state.pinch.target];
+          targetSlot.transform.zoom = Math.max(1, Math.min(3, +(state.pinch.startZoom * scale).toFixed(2)));
+          syncTransformUI();
+          renderPreview();
+        }
+      },
+      { passive: false }
+    );
+
+    previewCanvas.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) {
+        state.pinch.active = false;
+        state.interactingTarget = null;
+        renderPreview();
+      }
+    });
+
+    // Mouse wheel zoom
+    previewCanvas.addEventListener(
+      'wheel',
+      (e) => {
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+        const hit = hitTest(pt);
+        if (!hit || !state[hit.target].img) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.08 : -0.08;
+        const t = state[hit.target].transform;
+        t.zoom = Math.max(1, Math.min(3, +(t.zoom + delta).toFixed(2)));
+        setActiveCtrl(hit.target);
+        syncTransformUI();
+        renderPreview();
+      },
+      { passive: false }
+    );
+
+    // =========================================================================
+    // 8. DRAG-AND-DROP & UPLOAD CONTROLS
+    // =========================================================================
+    function bindDropzone(el, slotKey) {
+      el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.classList.add('drop-active');
+      });
+      el.addEventListener('dragleave', () => el.classList.remove('drop-active'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drop-active');
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadFileIntoSlot(file, slotKey);
+      });
+    }
+    bindDropzone(rearDropzone, 'rear');
+    bindDropzone(frontDropzone, 'front');
+
+    canvasWrapper.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      canvasWrapper.classList.add('drop-active');
+    });
+    canvasWrapper.addEventListener('dragleave', () => canvasWrapper.classList.remove('drop-active'));
+    canvasWrapper.addEventListener('drop', (e) => {
+      e.preventDefault();
+      canvasWrapper.classList.remove('drop-active');
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      const hit = hitTest(pt);
+      loadFileIntoSlot(file, hit && hit.target === 'front' ? 'front' : 'rear');
+    });
+
+    document.getElementById('rearPickFileBtn').addEventListener('click', () => rearFileInput.click());
+    document.getElementById('rearPickGalleryBtn').addEventListener('click', () => rearGalleryInput.click());
+    document.getElementById('frontPickFileBtn').addEventListener('click', () => frontFileInput.click());
+    document.getElementById('frontPickGalleryBtn').addEventListener('click', () => frontGalleryInput.click());
+
+    rearFileInput.addEventListener('change', (e) => {
+      loadFileIntoSlot(e.target.files[0], 'rear');
+      e.target.value = '';
+    });
+    rearGalleryInput.addEventListener('change', (e) => {
+      loadFileIntoSlot(e.target.files[0], 'rear');
+      e.target.value = '';
+    });
+    frontFileInput.addEventListener('change', (e) => {
+      loadFileIntoSlot(e.target.files[0], 'front');
+      e.target.value = '';
+    });
+    frontGalleryInput.addEventListener('change', (e) => {
+      loadFileIntoSlot(e.target.files[0], 'front');
+      e.target.value = '';
+    });
+
+    clearRearBtn.addEventListener('click', () => clearSlot('rear'));
+    clearFrontBtn.addEventListener('click', () => clearSlot('front'));
+
+    swapBtn.addEventListener('click', () => {
+      if (!state.rear.img && !state.front.img) {
+        showToast('Upload minimal satu foto dulu untuk ditukar');
+        return;
+      }
+      const temp = state.rear;
+      state.rear = state.front;
+      state.front = temp;
+      updateSlotMetaUI();
+      syncTransformUI();
+      renderPreview();
+      showToast('Kamera depan & belakang berhasil ditukar');
+    });
+
+    // =========================================================================
+    // 9. TRANSFORM CONTROLS & MODE SWITCHING
+    // =========================================================================
+    function setActiveCtrl(key) {
+      state.activeCtrl = key;
+      if (key === 'rear') {
+        ctrlRearTab.className = 'rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm transition';
+        ctrlFrontTab.className = 'rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-900';
+      } else {
+        ctrlFrontTab.className = 'rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm transition';
+        ctrlRearTab.className = 'rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 transition hover:text-slate-900';
+      }
+      syncTransformUI();
+    }
+
+    function syncTransformUI() {
+      const t = state[state.activeCtrl].transform;
+      activeZoomSlider.value = t.zoom;
+      activeXSlider.value = t.x;
+      activeYSlider.value = t.y;
+      activeZoomLabel.textContent = `${Math.round(t.zoom * 100)}%`;
+      activeXLabel.textContent = `${Math.round(t.x * 100)}%`;
+      activeYLabel.textContent = `${Math.round(t.y * 100)}%`;
+
+      activeMirrorBtn.setAttribute('aria-pressed', String(t.mirror));
+      activeMirrorBtn.classList.toggle('bg-slate-900', t.mirror);
+      activeMirrorBtn.classList.toggle('bg-slate-300', !t.mirror);
+      activeMirrorKnob.classList.toggle('translate-x-5', t.mirror);
+      activeMirrorKnob.classList.toggle('translate-x-0', !t.mirror);
+    }
+
+    ctrlRearTab.addEventListener('click', () => setActiveCtrl('rear'));
+    ctrlFrontTab.addEventListener('click', () => setActiveCtrl('front'));
+
+    activeZoomSlider.addEventListener('input', (e) => {
+      state[state.activeCtrl].transform.zoom = parseFloat(e.target.value);
+      syncTransformUI();
+      renderPreview();
+    });
+    activeXSlider.addEventListener('input', (e) => {
+      state[state.activeCtrl].transform.x = parseFloat(e.target.value);
+      syncTransformUI();
+      renderPreview();
+    });
+    activeYSlider.addEventListener('input', (e) => {
+      state[state.activeCtrl].transform.y = parseFloat(e.target.value);
+      syncTransformUI();
+      renderPreview();
+    });
+    activeMirrorBtn.addEventListener('click', () => {
+      const t = state[state.activeCtrl].transform;
+      t.mirror = !t.mirror;
+      syncTransformUI();
+      renderPreview();
+    });
+    resetTransformBtn.addEventListener('click', () => {
+      state[state.activeCtrl].transform = { x: 0, y: 0, zoom: 1, mirror: false };
+      syncTransformUI();
+      renderPreview();
+      showToast('Posisi & zoom direset');
+    });
+
+    function setMode(mode) {
+      state.mode = mode;
+      modeTabs.forEach((tab) => {
+        const active = tab.dataset.mode === mode;
+        const titleEl = tab.children[0];
+        const badgeEl = tab.children[1];
+        tab.className = active
+          ? 'mode-tab flex flex-col items-center justify-center rounded-xl bg-white px-2 py-2 text-center shadow-sm transition-all'
+          : 'mode-tab flex flex-col items-center justify-center rounded-xl px-2 py-2 text-center transition-all hover:bg-white/60';
+        titleEl.className = active
+          ? 'text-[11px] font-bold text-slate-900 sm:text-xs'
+          : 'text-[11px] font-bold text-slate-600 sm:text-xs';
+        badgeEl.className = active
+          ? 'mt-0.5 rounded-full bg-slate-900 px-1.5 py-0.2 text-[9px] font-semibold text-white'
+          : 'mt-0.5 rounded-full bg-slate-200 px-1.5 py-0.2 text-[9px] font-semibold text-slate-600';
+      });
+
+      exportBtns.forEach((btn) => {
+        const active = btn.dataset.exportMode === mode;
+        btn.className = active
+          ? 'export-btn flex flex-col items-center justify-center rounded-2xl border-2 border-slate-900 bg-slate-900 px-3 py-3 text-center text-white shadow-sm transition hover:opacity-95 active:scale-[0.98]'
+          : 'export-btn flex flex-col items-center justify-center rounded-2xl border-2 border-slate-200 bg-white px-3 py-3 text-center text-slate-900 transition hover:border-slate-900 active:scale-[0.98]';
+      });
+
+      raw34Notice.classList.toggle('hidden', mode !== 'raw_34');
+      renderPreview();
+    }
+
+    modeTabs.forEach((tab) => {
+      tab.addEventListener('click', () => setMode(tab.dataset.mode));
+    });
+
+    // =========================================================================
+    // 10. WHEEL / DRUM DATE & TIME PICKER + FOOTER
+    // =========================================================================
+    const wheelConfigs = {
+      month: MONTHS.map((label, value) => ({ label: label.slice(0, 3), full: label, value })),
+      day: Array.from({ length: 31 }, (_, i) => ({ label: String(i + 1), value: i + 1 })),
+      year: Array.from({ length: 16 }, (_, i) => ({ label: String(2020 + i), value: 2020 + i })),
+      hour: Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), value: i + 1 })),
+      minute: Array.from({ length: 60 }, (_, i) => ({ label: pad2(i), value: i })),
+      second: Array.from({ length: 60 }, (_, i) => ({ label: pad2(i), value: i })),
+      ampm: [
+        { label: 'AM', value: 'AM' },
+        { label: 'PM', value: 'PM' },
+      ],
+    };
+
+    const wheelTimers = {};
+
+    function buildWheel(field) {
+      const container = document.getElementById(`wheel-${field}`);
+      const items = wheelConfigs[field];
+      container.innerHTML = '';
+
+      const topSpacer = document.createElement('div');
+      topSpacer.className = 'wheel-spacer';
+      container.appendChild(topSpacer);
+
+      items.forEach((item, idx) => {
+        const el = document.createElement('div');
+        el.className = 'wheel-item';
+        el.textContent = item.label;
+        el.dataset.index = idx;
+        el.addEventListener('click', () => {
+          state.date[field] = item.value;
+          scrollWheelToValue(field, item.value, true);
+          updateDatePreview();
+          renderPreview();
+        });
+        container.appendChild(el);
+      });
+
+      const bottomSpacer = document.createElement('div');
+      bottomSpacer.className = 'wheel-spacer';
+      container.appendChild(bottomSpacer);
+
+      container.addEventListener('scroll', () => {
+        clearTimeout(wheelTimers[field]);
+        wheelTimers[field] = setTimeout(() => {
+          const idx = Math.max(0, Math.min(items.length - 1, Math.round(container.scrollTop / ITEM_HEIGHT)));
+          if (state.date[field] !== items[idx].value) {
+            state.date[field] = items[idx].value;
+            updateDatePreview();
+            renderPreview();
+          }
+          highlightWheelItem(field, idx);
+        }, 60);
+      });
+    }
+
+    function highlightWheelItem(field, activeIdx) {
+      const container = document.getElementById(`wheel-${field}`);
+      container.querySelectorAll('.wheel-item').forEach((el, idx) => {
+        el.classList.toggle('active', idx === activeIdx);
+      });
+    }
+
+    function scrollWheelToValue(field, value, smooth = false) {
+      const container = document.getElementById(`wheel-${field}`);
+      const items = wheelConfigs[field];
+      const idx = Math.max(0, items.findIndex((i) => i.value === value));
+      container.scrollTo({
+        top: idx * ITEM_HEIGHT,
+        behavior: smooth ? 'smooth' : 'auto',
+      });
+      highlightWheelItem(field, idx);
+    }
+
+    function syncAllWheels(smooth = false) {
+      Object.keys(wheelConfigs).forEach((field) => {
+        scrollWheelToValue(field, state.date[field], smooth);
+      });
+      updateDatePreview();
+    }
+
+    function updateDatePreview() {
+      formattedDatePreview.textContent = state.showDate ? getFormattedDate() : '(Disembunyikan)';
+    }
+
+    document.querySelectorAll('.step-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [field, deltaStr] = btn.dataset.step.split(':');
+        const delta = parseInt(deltaStr, 10);
+        const items = wheelConfigs[field];
+        const currIdx = items.findIndex((i) => i.value === state.date[field]);
+        const nextIdx = (currIdx + delta + items.length) % items.length;
+        state.date[field] = items[nextIdx].value;
+        scrollWheelToValue(field, state.date[field], true);
+        updateDatePreview();
+        renderPreview();
+      });
+    });
+
+    function setCurrentTime(smooth = true) {
+      const now = new Date();
+      let h = now.getHours();
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      if (h === 0) h = 12;
+      state.date = {
+        month: now.getMonth(),
+        day: now.getDate(),
+        year: Math.max(2020, Math.min(2035, now.getFullYear())),
+        hour: h,
+        minute: now.getMinutes(),
+        second: now.getSeconds(),
+        ampm,
+      };
+      syncAllWheels(smooth);
+      renderPreview();
+    }
+
+    nowBtn.addEventListener('click', () => {
+      setCurrentTime(true);
+      showToast('Waktu disinkronkan ke waktu sekarang');
+    });
+
+    showDateToggle.addEventListener('change', (e) => {
+      state.showDate = e.target.checked;
+      updateDatePreview();
+      renderPreview();
+    });
+
+    dateFmtLongBtn.addEventListener('click', () => {
+      state.dateFormat = 'long';
+      dateFmtLongBtn.className = 'rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition';
+      dateFmtShortBtn.className = 'rounded-lg px-2.5 py-1 text-slate-600 transition hover:text-slate-900';
+      updateDatePreview();
+      renderPreview();
+    });
+
+    dateFmtShortBtn.addEventListener('click', () => {
+      state.dateFormat = 'short';
+      dateFmtShortBtn.className = 'rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition';
+      dateFmtLongBtn.className = 'rounded-lg px-2.5 py-1 text-slate-600 transition hover:text-slate-900';
+      updateDatePreview();
+      renderPreview();
+    });
+
+    showFooterToggle.addEventListener('change', (e) => {
+      state.showFooter = e.target.checked;
+      renderPreview();
+    });
+
+    footerTextInput.addEventListener('input', (e) => {
+      state.footerText = e.target.value;
+      renderPreview();
+    });
+
+    clearFooterBtn.addEventListener('click', () => {
+      state.footerText = '';
+      footerTextInput.value = '';
+      renderPreview();
+    });
+
+    // =========================================================================
+    // 11. 3-MODE EXPORT ENGINE & IN-ROOM SAVE MODAL
+    // =========================================================================
+    fmtPngBtn.addEventListener('click', () => {
+      state.exportFormat = 'png';
+      fmtPngBtn.className = 'rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition';
+      fmtJpgBtn.className = 'rounded-lg px-2.5 py-1 text-slate-500 transition hover:text-slate-900';
+    });
+
+    fmtJpgBtn.addEventListener('click', () => {
+      state.exportFormat = 'jpg';
+      fmtJpgBtn.className = 'rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition';
+      fmtPngBtn.className = 'rounded-lg px-2.5 py-1 text-slate-500 transition hover:text-slate-900';
+    });
+
+    function triggerBlobDownload(blob, filename) {
+      try {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function openSaveModal() {
+      saveModal.classList.remove('hidden');
+      saveModal.classList.add('flex');
+    }
+
+    function closeSaveModal() {
+      saveModal.classList.add('hidden');
+      saveModal.classList.remove('flex');
+    }
+
+    async function exportImage(exportMode) {
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (e) {}
+      }
+
+      const resChoice = document.querySelector('input[name="resolution"]:checked').value;
+      const [width, height] = CALIBRATION.resolutions[exportMode][resChoice];
+
+      const off = document.createElement('canvas');
+      off.width = width;
+      off.height = height;
+      const offCtx = off.getContext('2d');
+      renderToCanvas(offCtx, exportMode, width, height, false);
+
+      const { month, day, year, hour, minute, second, ampm } = state.date;
+      const stamp = `${MONTHS[month]}_${day}_${year}_${hour}_${pad2(minute)}_${pad2(second)}_${ampm}`;
+      const modeNames = {
+        ig_story: { slug: 'ig-story', label: 'IG Story (9:16 Melengkung)' },
+        gallery_save: { slug: 'galeri', label: 'Save Galeri (9:16 Siku)' },
+        raw_34: { slug: 'polosan-3x4', label: 'Polosan (3:4 Mentahan)' },
+      };
+      const ext = state.exportFormat === 'png' ? 'png' : 'jpg';
+      const mime = state.exportFormat === 'png' ? 'image/png' : 'image/jpeg';
+      const filename = `bereal-${modeNames[exportMode].slug}-${stamp}.${ext}`;
+
+      let dataUrl = '';
+      try {
+        dataUrl = off.toDataURL(mime, 1.0);
+      } catch (err) {
+        showToast('Gagal merender gambar. Coba turunkan resolusi ke 2K atau HD.', true);
+        return;
+      }
+
+      off.toBlob(
+        (blob) => {
+          if (!blob) {
+            showToast('Gagal memproses file gambar.', true);
+            return;
+          }
+
+          state.lastExport = {
+            dataUrl,
+            blob,
+            pngBlob: mime === 'image/png' ? blob : null,
+            filename,
+            mime,
+          };
+
+          if (mime !== 'image/png') {
+            off.toBlob((pBlob) => {
+              state.lastExport.pngBlob = pBlob;
+            }, 'image/png');
+          }
+
+          triggerBlobDownload(blob, filename);
+
+          saveModalTitle.textContent = modeNames[exportMode].label;
+          modalResultImg.src = dataUrl;
+          saveModalMeta.textContent = `${width} × ${height} px · ${ext.toUpperCase()} · ${formatBytes(blob.size)}`;
+          openSaveModal();
+        },
+        mime,
+        1.0
+      );
+    }
+
+    exportBtns.forEach((btn) => {
+      btn.addEventListener('click', () => exportImage(btn.dataset.exportMode));
+    });
+
+    modalDownloadBtn.addEventListener('click', () => {
+      if (!state.lastExport.blob) return;
+      triggerBlobDownload(state.lastExport.blob, state.lastExport.filename);
+      showToast('Mengunduh file...');
+    });
+
+    modalShareBtn.addEventListener('click', async () => {
+      if (!state.lastExport.blob) return;
+      try {
+        const file = new File([state.lastExport.blob], state.lastExport.filename, {
+          type: state.lastExport.mime,
+        });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'BeReal Studio' });
+          showToast('Berhasil dibagikan!');
+        } else {
+          showToast('Fitur Bagikan dibatasi di browser ini. Tekan & tahan gambar untuk simpan.');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Fitur Bagikan dibatasi di browser ini. Tekan & tahan gambar untuk simpan.');
+        }
+      }
+    });
+
+    modalCopyBtn.addEventListener('click', async () => {
+      const pngBlob = state.lastExport.pngBlob;
+      if (!pngBlob) {
+        showToast('Menyiapkan gambar PNG untuk disalin...');
+        return;
+      }
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+          showToast('Gambar berhasil disalin ke clipboard!');
+        } else {
+          showToast('Clipboard gambar dibatasi browser. Klik kanan / tekan tahan gambar untuk simpan.');
+        }
+      } catch (err) {
+        showToast('Clipboard dibatasi di preview ini. Tekan & tahan gambar untuk simpan.');
+      }
+    });
+
+    modalCloseBtn.addEventListener('click', closeSaveModal);
+    closeModalIconBtn.addEventListener('click', closeSaveModal);
+    saveModal.addEventListener('click', (e) => {
+      if (e.target === saveModal) closeSaveModal();
+    });
+
+    // =========================================================================
+    // 12. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('resize', renderPreview);
+    window.addEventListener('load', () => {
+      Object.keys(wheelConfigs).forEach(buildWheel);
+      setCurrentTime(false);
+      syncTransformUI();
+      setMode('ig_story');
+    });
+  </script>
+</body>
+</html>
